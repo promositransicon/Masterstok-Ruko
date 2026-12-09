@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trans Park Lampung — Masterplan Stock Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-white border-b border-slate-200 px-4 lg:px-6 py-3 sticky top-0 z-30 shadow-xs no-print">
+    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-3">
+        <button id="toggleNavBtn" onclick="toggleProjectNav()" title="Toggle Projects Sidebar" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <img id="headerLogo" src="assets/transpark-logo.png" alt="Trans Park" class="h-10 w-auto object-contain select-none" />
+
+        <div class="h-8 w-px bg-slate-200 hidden sm:block"></div>
+
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 id="dashboardTitle" class="text-base lg:text-lg font-extrabold text-slate-900 tracking-tight">
+              TRANS PARK LAMPUNG — MASTERPLAN STOCK DASHBOARD
+            </h1>
+            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="syncStatusText">Ready • Local Storage Active</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Live Commercial Unit Stock Management, Slide Preview & Google Sheets Sync</p>
+        </div>
+      </div>
+
+      <!-- Action Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="openSyncModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Google Sheets Sync
+        </button>
+
+        <a id="openSheetLink" href="https://docs.google.com/spreadsheets/d/1ymO4XiN7V3t4Lsf9yyCYEJI189rYRC3w4ovyDt3xahE/edit" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+          <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 4h-6V5h6v2zm-8 0H5V5h6v2zm0 4H5V9h6v2zm8 0h-6V9h6v2zm-8 4H5v-2h6v2zm8 0h-6v-2h6v2zm-8 4H5v-2h6v2zm8 0h-6v-2h6v2z"/></svg>
+          Open Sheet ↗
+        </a>
+
+        <button onclick="exportSlidePNG()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer" title="Export transparent masterplan PNG">
+          <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Export PNG (Transparent)
+        </button>
+
+        <button onclick="exportPresentationSlidePNG()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-xs cursor-pointer" title="Export white-background slide with logo &amp; legend">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Export Slide + Legend
+        </button>
+
+        <div class="relative">
+          <input id="globalSearch" type="text" placeholder="Search unit (e.g. 11A)..." oninput="handleSearch(this.value)" class="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white w-44 lg:w-52" />
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- WORKSPACE SHELL: HIDEABLE LEFT PROJECT NAV + MAIN CONTENT -->
+  <div class="flex-1 flex items-stretch max-w-[1800px] w-full mx-auto">
+
+    <!-- HIDEABLE LEFT PROJECT NAVIGATION PANE -->
+    <aside id="projectNavPane" class="w-64 shrink-0 bg-white border-r border-slate-200 p-3.5 flex flex-col gap-3 no-print transition-all duration-200">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Masterplan Projects</h2>
+          <p class="text-[11px] text-slate-400">Select a site to manage stock</p>
+        </div>
+        <button onclick="toggleProjectNav()" title="Hide Projects Pane" class="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+      </div>
+
+      <nav id="projectNavList" class="space-y-2">
+        <!-- Populated dynamically -->
+      </nav>
+
+      <div class="mt-auto pt-3 border-t border-slate-100 text-[11px] text-slate-400 leading-relaxed">
+        Each project stores its own unit edits, logs, and Google Sheets sync settings locally.
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 min-w-0 px-4 lg:px-6 py-4 space-y-4">
+
+    <!-- KPI CARDS ROW -->
+    <section id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+      <!-- Populated dynamically -->
+    </section>
+
+    <!-- WORKSPACE GRID: MAP + RIGHT SIDEBAR -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT/CENTER: INTERACTIVE MASTERPLAN MAP -->
+      <section class="xl:col-span-8 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+        <!-- Map Toolbar -->
+        <div class="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 no-print">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-slate-800">Masterplan Stock Map</h2>
+            <span id="activeFilterPill" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700">
+              <span id="activeFilterLabel">Filter</span>
+              <button onclick="setStatusFilter('ALL')" class="ml-1 hover:text-blue-900 font-bold cursor-pointer">×</button>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3 flex-wrap">
+            <!-- Overlay Opacity Slider -->
+            <div class="flex items-center gap-2 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+              <label for="opacitySlider" class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">Overlay Opacity</label>
+              <input id="opacitySlider" type="range" min="0.15" max="1" step="0.05" value="0.82" oninput="updateOverlayOpacity(this.value)" class="w-20 accent-blue-600 cursor-pointer" />
+              <span id="opacityValue" class="text-[11px] font-mono font-semibold text-slate-700 w-8 text-right">82%</span>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="inline-flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <button onclick="adjustZoom(0.15)" title="Zoom In" class="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 border-r border-slate-200 cursor-pointer">+</button>
+              <button onclick="adjustZoom(-0.15)" title="Zoom Out" class="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 border-r border-slate-200 cursor-pointer">−</button>
+              <button onclick="resetZoom()" title="Reset View" class="px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG Map Viewport -->
+        <div id="mapViewport" class="relative w-full bg-white overflow-hidden select-none" style="aspect-ratio: 639 / 565; max-height: 760px;">
+          <svg id="masterplanSvg" viewBox="0 0 639 565" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+            <g id="panZoomGroup" transform="translate(0,0) scale(1)">
+              <!-- Exact Masterplan Base Illustration (Transparent PNG) -->
+              <image id="baseMapImage" href="assets/masterplan-base.png" x="0" y="0" width="639" height="565" preserveAspectRatio="xMidYMid meet" />
+              <!-- Interactive Unit Overlays Layer -->
+              <g id="unitsLayer" opacity="0.82"></g>
+              <!-- Architectural Linework Top Layer -->
+              <image id="topMapImage" href="assets/masterplan-top.png" x="50.94" y="37.67" width="461.15" height="425.60" preserveAspectRatio="none" style="pointer-events: none;" />
+            </g>
+          </svg>
+
+          <!-- Floating Hover Tooltip -->
+          <div id="mapTooltip" class="pointer-events-none hidden fixed z-50 bg-slate-900/95 text-white rounded-lg px-3 py-2 text-xs shadow-xl border border-slate-700 max-w-xs">
+            <div class="flex items-center justify-between gap-3 mb-1">
+              <span id="ttUnit" class="font-extrabold text-sm">Unit 11A</span>
+              <span id="ttStatus" class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase">AVAILABLE</span>
+            </div>
+            <div id="ttZone" class="text-slate-300 text-[11px]">Middle-Left Strip</div>
+            <div id="ttTenant" class="text-slate-200 text-[11px] mt-0.5 font-medium"></div>
+            <div id="ttMeta" class="text-slate-400 text-[10px] mt-0.5"></div>
+          </div>
+
+          <!-- Bottom Legend Strip inside Map -->
+          <div class="absolute bottom-2.5 left-2.5 right-2.5 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-lg px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] shadow-xs">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-3 h-3 rounded-xs bg-[#16a34a] inline-block"></span>TERSEWA BARU</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-3 h-3 rounded-xs bg-[#dc2626] inline-block"></span>TERJUAL</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-3 h-3 rounded-xs bg-[#0284c7] inline-block"></span>AVAILABLE</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-3 h-3 rounded-xs bg-[#c2651c] inline-block"></span>EVENT SPACE</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-3 h-3 rounded-xs bg-[#eab308] inline-block"></span>SEWA EXISTING</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-3 h-3 rounded-xs bg-[#7e22ce] inline-block"></span>BOOKED</span>
+            </div>
+            <span class="text-[10px] text-slate-500 hidden sm:inline">Click any unit to edit • Drag to pan • Scroll to zoom</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR: UNIT EDITOR & STOCK MANAGEMENT -->
+      <aside class="xl:col-span-4 space-y-4 no-print">
+
+        <!-- Unit Status Editor Card -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Update Unit Status</h2>
+              <p class="text-[11px] text-slate-500">Select a unit on the map or from the dropdown</p>
+            </div>
+            <span id="editorUnitBadge" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200">
+              Unit 11A
+            </span>
+          </div>
+
+          <form id="unitForm" onsubmit="saveUnitEdit(event)" class="mt-3 space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Select Unit</label>
+                <select id="editUnitSelect" onchange="selectUnit(this.value)" class="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Stock Status</label>
+                <select id="editStatusSelect" class="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="AVAILABLE">AVAILABLE</option>
+                  <option value="TERSEWA BARU">TERSEWA BARU</option>
+                  <option value="TERJUAL">TERJUAL</option>
+                  <option value="SEWA EXISTING">SEWA EXISTING (SEWA LAMA)</option>
+                  <option value="BOOKED">BOOKED</option>
+                  <option value="EVENT SPACE">EVENT SPACE</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tenant / Buyer Name</label>
+              <input id="editTenantInput" type="text" placeholder="e.g. PT. Kopi Nusantara / Available" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Zone / Block</label>
+              <input id="editZoneInput" type="text" readonly class="w-full text-xs bg-slate-100 text-slate-600 border border-slate-200 rounded-lg px-2.5 py-2" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Price / Lease Notes</label>
+              <input id="editNotesInput" type="text" placeholder="e.g. Rp 180 Jt/thn • Handover Q1" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div class="pt-1 flex items-center gap-2">
+              <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-4 rounded-lg shadow-xs transition cursor-pointer">
+                ✓ Update Unit & Save
+              </button>
+              <button type="button" onclick="exportCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2.5 px-3 rounded-lg transition cursor-pointer" title="Download CSV for Google Sheets">
+                CSV ↓
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Status Breakdown & Visibility Toggles -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Status Layer Visibility</h3>
+            <button onclick="resetVisibility()" class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">Show All</button>
+          </div>
+          <div id="legendToggleList" class="space-y-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Recent Activity Log -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Updates</h3>
+            <button onclick="resetDemoData()" class="text-[11px] text-slate-400 hover:text-rose-600 cursor-pointer">Reset Default</button>
+          </div>
+          <ul id="activityLog" class="space-y-2 text-xs text-slate-600 max-h-40 overflow-y-auto">
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- FULL STOCK INVENTORY TABLE -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden no-print">
+      <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="stockTableTitle" class="text-sm font-bold text-slate-900">Complete Masterplan Stock Table (67 Units)</h2>
+          <p class="text-xs text-slate-500">Click any row to highlight & edit on the masterplan map</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportCSV()" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+            Export CSV
+          </button>
+          <label class="px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition cursor-pointer">
+            Import CSV
+            <input type="file" accept=".csv" onchange="importCSV(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+      <div class="overflow-x-auto max-h-96">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-50 sticky top-0 border-b border-slate-200 text-slate-600 uppercase text-[11px]">
+            <tr>
+              <th class="py-2.5 px-4 font-bold">Unit ID</th>
+              <th class="py-2.5 px-4 font-bold">Zone / Block</th>
+              <th class="py-2.5 px-4 font-bold">Status</th>
+              <th class="py-2.5 px-4 font-bold">Tenant / Buyer</th>
+              <th class="py-2.5 px-4 font-bold">Notes</th>
+              <th class="py-2.5 px-4 font-bold text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody" class="divide-y divide-slate-100">
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <!-- GOOGLE SHEETS SYNC MODAL -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Google Sheets Live Sync Setup</h3>
+          <p class="text-xs text-slate-500">Connect your Trans Park Lampung Google Sheet for live updates</p>
+        </div>
+        <button onclick="closeSyncModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none cursor-pointer">×</button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-emerald-900">
+          <div class="font-bold mb-1">Target Google Sheet:</div>
+          <a href="https://docs.google.com/spreadsheets/d/1ymO4XiN7V3t4Lsf9yyCYEJI189rYRC3w4ovyDt3xahE/edit" target="_blank" class="underline font-mono break-all text-emerald-700">
+            https://docs.google.com/spreadsheets/d/1ymO4XiN7V3t4Lsf9yyCYEJI189rYRC3w4ovyDt3xahE/edit
+          </a>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Option 1: Published Google Sheet CSV URL (Read Sync)</label>
+          <p class="text-slate-500 mb-2">In Google Sheets, go to <b>File → Share → Publish to web</b>, choose your sheet tab and <b>Comma-separated values (.csv)</b>, and paste the link below:</p>
+          <div class="flex gap-2">
+            <input id="csvUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="syncFromGoogleSheetCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg cursor-pointer">
+              Pull Now
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Option 2: Google Apps Script Web App URL (Two-Way Push & Pull)</label>
+          <p class="text-slate-500 mb-2">Paste your deployed Apps Script Web App URL to automatically push unit edits from this dashboard straight to Google Sheets:</p>
+          <div class="flex gap-2">
+            <input id="appsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="saveSyncSettings()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg cursor-pointer">
+              Save URL
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-bold text-slate-700">Google Apps Script Code (Copy into Extensions → Apps Script)</span>
+            <button onclick="copyAppsScript()" class="text-blue-600 font-semibold hover:underline cursor-pointer">Copy Code</button>
+          </div>
+          <pre id="appsScriptCode" class="bg-slate-900 text-slate-100 p-3 rounded-lg overflow-x-auto text-[11px] font-mono leading-relaxed">function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  var data = sheet.getDataRange().getValues();
+  var headers = data[0];
+  var rows = [];
+  for (var i = 1; i &lt; data.length; i++) {
+    var obj = {};
+    for (var j = 0; j &lt; headers.length; j++) obj[headers[j]] = data[i][j];
+    rows.push(obj);
+  }
+  return ContentService.createTextOutput(JSON.stringify(rows)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  var payload = JSON.parse(e.postData.contents);
+  var data = sheet.getDataRange().getValues();
+  for (var i = 1; i &lt; data.length; i++) {
+    if (String(data[i][0]) === String(payload.id)) {
+      sheet.getRange(i + 1, 3, 1, 3).setValues([[payload.status, payload.tenant, payload.notes]]);
+      break;
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/units-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
