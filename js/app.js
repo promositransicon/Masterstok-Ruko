@@ -106,6 +106,7 @@ function loadProject(projectId) {
   renderProjectNav();
   renderAll();
   selectUnit(units.some(u => u.id === proj.defaultUnitId) ? proj.defaultUnitId : units[0].id);
+  syncFromAppsScript(true);
 }
 
 function switchProject(projectId) {
@@ -403,13 +404,21 @@ async function saveUnitEdit(e) {
   addLog(`Unit <b>${u.id}</b> set to <b>${u.status}</b>${u.tenant ? ` (${u.tenant})` : ''}`);
 
   // Push to permanent Google Apps Script Web App URL
+  const proj = getProject();
   try {
     document.getElementById('syncStatusText').textContent = 'Syncing to Sheet...';
     await fetch(PERMANENT_APPS_SCRIPT_URL, {
       method: 'POST',
       mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(u)
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        id: u.id,
+        zone: u.zone,
+        status: u.status,
+        tenant: u.tenant,
+        notes: u.notes,
+        sheetName: proj.sheetName
+      })
     });
     document.getElementById('syncStatusText').textContent = 'Synced to Google Sheet';
   } catch (err) {
@@ -816,6 +825,50 @@ function saveSyncSettings() {
   addLog('Updated Google Sheets CSV sync settings');
 }
 
+async function syncFromAppsScript(silent = false) {
+  const proj = getProject();
+  if (!proj.sheetName) return;
+  try {
+    document.getElementById('syncStatusText').textContent = 'Pulling from Sheet...';
+    const url = `${PERMANENT_APPS_SCRIPT_URL}?sheet=${encodeURIComponent(proj.sheetName)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = await res.json();
+    if (proj.id !== currentProjectId || !Array.isArray(rows)) return;
+
+    let updatedCount = 0;
+    for (const row of rows) {
+      const rowId = String(row.Unit_ID ?? row.id ?? '').trim().toUpperCase();
+      const rowStatus = String(row.Status ?? row.status ?? '').trim().toUpperCase();
+      if (!rowId || !STATUS_CONFIG[rowStatus]) continue;
+
+      const u = units.find(item => String(item.id).trim().toUpperCase() === rowId);
+      if (u) {
+        u.status = rowStatus;
+        if (row.Tenant !== undefined || row.tenant !== undefined) {
+          u.tenant = String(row.Tenant ?? row.tenant ?? '').trim();
+        }
+        if (row.Notes !== undefined || row.notes !== undefined) {
+          u.notes = String(row.Notes ?? row.notes ?? '').trim();
+        }
+        updatedCount++;
+      }
+    }
+
+    saveState();
+    renderAll();
+    selectUnit(selectedUnitId);
+    document.getElementById('syncStatusText').textContent = 'Two-Way Apps Script Linked';
+    addLog(`Pulled <b>${updatedCount}</b> units from Google Sheet (${proj.shortName})`);
+    if (!silent) closeSyncModal();
+  } catch (err) {
+    document.getElementById('syncStatusText').textContent = 'Two-Way Apps Script Linked';
+    if (!silent) {
+      alert('Could not pull from Google Apps Script. Make sure the updated Apps Script code is deployed as a Web App.');
+    }
+  }
+}
+
 async function syncFromGoogleSheetCsv() {
   const csvUrl = document.getElementById('csvUrlInput').value.trim();
   if (!csvUrl) return alert('Please paste a published Google Sheet CSV URL first.');
@@ -847,6 +900,7 @@ function resetDemoData() {
   saveState();
   renderAll();
   selectUnit(units.some(u => u.id === proj.defaultUnitId) ? proj.defaultUnitId : units[0].id);
+  syncFromAppsScript(true);
 }
 
 window.addEventListener('DOMContentLoaded', init);
