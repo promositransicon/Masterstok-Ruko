@@ -1,6 +1,7 @@
 // STATE
 const ACTIVE_PROJECT_KEY = 'transpark_active_project_v1';
 const NAV_OPEN_KEY = 'transpark_nav_open_v1';
+const PERMANENT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwQ3wIFYeNJA8LxXNYl1_QJ2zFNt0ZwTUdm8DbzQtNI7uD8DcgfuvbEj05syyZgXAk-Vw/exec';
 
 let currentProjectId = 'lampung';
 let isNavOpen = true;
@@ -73,10 +74,8 @@ function loadProject(projectId) {
   // Update Sync Config Inputs
   const syncCfg = JSON.parse(localStorage.getItem(proj.syncKey) || '{}');
   document.getElementById('csvUrlInput').value = syncCfg.csvUrl || '';
-  document.getElementById('appsScriptUrlInput').value = syncCfg.scriptUrl || '';
-  document.getElementById('syncStatusText').textContent = syncCfg.scriptUrl
-    ? 'Two-Way Apps Script Linked'
-    : 'Ready • Local Storage Active';
+  document.getElementById('appsScriptUrlInput').value = PERMANENT_APPS_SCRIPT_URL;
+  document.getElementById('syncStatusText').textContent = 'Two-Way Apps Script Linked';
 
   // Update Map SVG & Layers
   const svg = document.getElementById('masterplanSvg');
@@ -403,21 +402,18 @@ async function saveUnitEdit(e) {
   renderAll();
   addLog(`Unit <b>${u.id}</b> set to <b>${u.status}</b>${u.tenant ? ` (${u.tenant})` : ''}`);
 
-  // Optional push to Google Apps Script
-  const syncCfg = JSON.parse(localStorage.getItem(getProject().syncKey) || '{}');
-  if (syncCfg.scriptUrl) {
-    try {
-      document.getElementById('syncStatusText').textContent = 'Syncing to Sheet...';
-      await fetch(syncCfg.scriptUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(u)
-      });
-      document.getElementById('syncStatusText').textContent = 'Synced to Google Sheet';
-    } catch (err) {
-      document.getElementById('syncStatusText').textContent = 'Saved Locally (Offline)';
-    }
+  // Push to permanent Google Apps Script Web App URL
+  try {
+    document.getElementById('syncStatusText').textContent = 'Syncing to Sheet...';
+    await fetch(PERMANENT_APPS_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(u)
+    });
+    document.getElementById('syncStatusText').textContent = 'Synced to Google Sheet';
+  } catch (err) {
+    document.getElementById('syncStatusText').textContent = 'Saved Locally (Offline)';
   }
 }
 
@@ -814,11 +810,10 @@ function closeSyncModal() { document.getElementById('syncModal').classList.add('
 
 function saveSyncSettings() {
   const csvUrl = document.getElementById('csvUrlInput').value.trim();
-  const scriptUrl = document.getElementById('appsScriptUrlInput').value.trim();
-  localStorage.setItem(getProject().syncKey, JSON.stringify({ csvUrl, scriptUrl }));
-  document.getElementById('syncStatusText').textContent = scriptUrl ? 'Two-Way Apps Script Linked' : 'Sync URL Saved';
+  localStorage.setItem(getProject().syncKey, JSON.stringify({ csvUrl }));
+  document.getElementById('syncStatusText').textContent = 'Two-Way Apps Script Linked';
   closeSyncModal();
-  addLog('Updated Google Sheets sync settings');
+  addLog('Updated Google Sheets CSV sync settings');
 }
 
 async function syncFromGoogleSheetCsv() {

@@ -321,13 +321,13 @@
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Option 2: Google Apps Script Web App URL (Two-Way Push & Pull)</label>
-          <p class="text-slate-500 mb-2">Paste your deployed Apps Script Web App URL to automatically push unit edits from this dashboard straight to Google Sheets:</p>
-          <div class="flex gap-2">
-            <input id="appsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <button onclick="saveSyncSettings()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg cursor-pointer">
-              Save URL
-            </button>
+          <label class="block font-bold text-slate-700 mb-1">Option 2: Google Apps Script Web App URL (Permanent / Locked)</label>
+          <p class="text-slate-500 mb-2">Unit edits from this dashboard are permanently linked to push directly to Google Sheets via this Apps Script Web App URL:</p>
+          <div class="flex gap-2 items-center">
+            <input id="appsScriptUrlInput" type="url" value="https://script.google.com/macros/s/AKfycbwQ3wIFYeNJA8LxXNYl1_QJ2zFNt0ZwTUdm8DbzQtNI7uD8DcgfuvbEj05syyZgXAk-Vw/exec" readonly disabled class="flex-1 border border-slate-300 bg-slate-100 text-slate-600 rounded-lg px-3 py-2 cursor-not-allowed focus:outline-none" />
+            <span class="bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-lg select-none">
+              Locked
+            </span>
           </div>
         </div>
 
