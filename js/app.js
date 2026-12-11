@@ -565,8 +565,67 @@ function buildOverlayBlobUrl() {
   return URL.createObjectURL(svgBlob);
 }
 
+function closeExportMenus() {
+  document.querySelectorAll('.export-menu').forEach(el => el.classList.add('hidden'));
+}
+
+function toggleExportMenu(menuId, event) {
+  event.stopPropagation();
+  const menu = document.getElementById(menuId);
+  if (!menu) return;
+  const wasHidden = menu.classList.contains('hidden');
+  closeExportMenus();
+  if (wasHidden) menu.classList.remove('hidden');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-export-dropdown]')) {
+    closeExportMenus();
+  }
+});
+
+function showToast(message) {
+  let toast = document.getElementById('appToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'appToast';
+    toast.className = 'fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 transition-opacity duration-200 pointer-events-none opacity-0';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.remove('opacity-0');
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = setTimeout(() => toast.classList.add('opacity-0'), 2400);
+}
+
+function deliverCanvasPng(canvas, filename, label, mode = 'download') {
+  if (mode === 'clipboard') {
+    if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+      alert('Clipboard image copy is not supported in this browser context. Please use Download PNG instead.');
+      return;
+    }
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast(`Copied ${label} to clipboard`);
+        addLog(`Copied ${label} to clipboard`);
+      } catch (err) {
+        alert('Could not copy image to clipboard. Check browser clipboard permissions or use HTTPS/localhost.');
+      }
+    }, 'image/png');
+    return;
+  }
+
+  const a = document.createElement('a');
+  a.download = filename;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+  addLog(`Exported ${label}`);
+}
+
 // Export High-Res Slide PNG (Transparent Background)
-function exportSlidePNG() {
+function exportSlidePNG(mode = 'download') {
   const proj = getProject();
   const overlayUrl = buildOverlayBlobUrl();
   const scaleFactor = proj.width <= 700 ? 3 : 2;
@@ -593,11 +652,12 @@ function exportSlidePNG() {
       }
       URL.revokeObjectURL(overlayUrl);
 
-      const a = document.createElement('a');
-      a.download = `Trans_Park_${proj.shortName}_Masterplan_${new Date().toISOString().slice(0, 10)}.png`;
-      a.href = canvas.toDataURL('image/png');
-      a.click();
-      addLog(`Exported transparent Slide PNG (${proj.shortName})`);
+      deliverCanvasPng(
+        canvas,
+        `Trans_Park_${proj.shortName}_Masterplan_${new Date().toISOString().slice(0, 10)}.png`,
+        `transparent Slide PNG (${proj.shortName})`,
+        mode
+      );
     })
     .catch(() => {
       URL.revokeObjectURL(overlayUrl);
@@ -606,7 +666,7 @@ function exportSlidePNG() {
 }
 
 // Export Presentation Slide PNG (White Background, 1920 x 1080 with Project Logo & Map Legends)
-function exportPresentationSlidePNG() {
+function exportPresentationSlidePNG(mode = 'download') {
   const proj = getProject();
   const overlayUrl = buildOverlayBlobUrl();
   const tasks = [loadImageAsset(proj.baseImage), loadImageAsset(overlayUrl), loadImageAsset(proj.logo)];
@@ -755,11 +815,12 @@ function exportPresentationSlidePNG() {
         }
       });
 
-      const a = document.createElement('a');
-      a.download = `Trans_Park_${proj.shortName}_Slide_Legend_${new Date().toISOString().slice(0, 10)}.png`;
-      a.href = canvas.toDataURL('image/png');
-      a.click();
-      addLog(`Exported Presentation Slide PNG (${proj.shortName})`);
+      deliverCanvasPng(
+        canvas,
+        `Trans_Park_${proj.shortName}_Slide_Legend_${new Date().toISOString().slice(0, 10)}.png`,
+        `Presentation Slide PNG (${proj.shortName})`,
+        mode
+      );
     })
     .catch(() => {
       URL.revokeObjectURL(overlayUrl);
@@ -768,12 +829,24 @@ function exportPresentationSlidePNG() {
 }
 
 // CSV Export & Import
-function exportCSV() {
+async function exportCSV(mode = 'download') {
   const proj = getProject();
   const headers = ['Unit_ID', 'Zone', 'Status', 'Tenant', 'Notes'];
   const rows = units.map(u => [u.id, u.zone, u.status, u.tenant, u.notes]
     .map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
   const csv = [headers.join(','), ...rows].join('\n');
+
+  if (mode === 'clipboard') {
+    try {
+      await navigator.clipboard.writeText(csv);
+      showToast(`Copied CSV (${proj.shortName}) to clipboard`);
+      addLog(`Copied CSV stock sheet (${proj.shortName}) to clipboard`);
+    } catch (err) {
+      alert('Could not copy CSV to clipboard. Check browser clipboard permissions.');
+    }
+    return;
+  }
+
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
