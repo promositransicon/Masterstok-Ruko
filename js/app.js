@@ -20,6 +20,11 @@ function getProject() {
   return PROJECTS[currentProjectId] || PROJECTS.lampung;
 }
 
+function getProjectStatuses() {
+  const proj = getProject();
+  return proj.statuses || Object.keys(STATUS_CONFIG);
+}
+
 function init() {
   const savedNav = localStorage.getItem(NAV_OPEN_KEY);
   isNavOpen = savedNav === null ? true : savedNav === 'true';
@@ -103,10 +108,30 @@ function loadProject(projectId) {
 
   resetZoom();
   populateUnitDropdown();
+  populateStatusDropdown();
+  renderMapLegendStrip();
   renderProjectNav();
   renderAll();
   selectUnit(units.some(u => u.id === proj.defaultUnitId) ? proj.defaultUnitId : units[0].id);
   syncFromAppsScript(true);
+}
+
+function populateStatusDropdown() {
+  const sel = document.getElementById('editStatusSelect');
+  if (!sel) return;
+  sel.innerHTML = getProjectStatuses().map(status => {
+    const cfg = STATUS_CONFIG[status];
+    return `<option value="${status}">${cfg ? cfg.optionLabel : status}</option>`;
+  }).join('');
+}
+
+function renderMapLegendStrip() {
+  const el = document.getElementById('mapLegendItems');
+  if (!el) return;
+  el.innerHTML = getProjectStatuses().map(status => {
+    const cfg = STATUS_CONFIG[status];
+    return `<span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-3 h-3 rounded-xs inline-block" style="background:${cfg.color}"></span>${cfg.label}</span>`;
+  }).join('');
 }
 
 function switchProject(projectId) {
@@ -183,41 +208,28 @@ function renderAll() {
 
 function renderKPIs() {
   const total = units.length;
-  const counts = {
-    'TERSEWA BARU': 0,
-    'TERJUAL': 0,
-    'AVAILABLE': 0,
-    'EVENT SPACE': 0,
-    'SEWA EXISTING': 0,
-    'BOOKED': 0
-  };
+  const projectStatuses = getProjectStatuses();
+  const counts = {};
+  projectStatuses.forEach(s => { counts[s] = 0; });
   units.forEach(u => {
     if (counts[u.status] !== undefined) counts[u.status]++;
   });
 
-  const cards = [
-    { key: 'TERSEWA BARU', title: 'TERSEWA BARU', color: '#16a34a', bg: 'bg-emerald-50 text-emerald-700' },
-    { key: 'TERJUAL', title: 'TERJUAL', color: '#dc2626', bg: 'bg-red-50 text-red-700' },
-    { key: 'AVAILABLE', title: 'AVAILABLE', color: '#0284c7', bg: 'bg-sky-50 text-sky-700' },
-    { key: 'EVENT SPACE', title: 'EVENT SPACE', color: '#c2651c', bg: 'bg-orange-50 text-orange-800' },
-    { key: 'SEWA EXISTING', title: 'SEWA EXISTING', color: '#eab308', bg: 'bg-yellow-50 text-yellow-800' },
-    { key: 'BOOKED', title: 'BOOKED', color: '#7e22ce', bg: 'bg-purple-50 text-purple-700' }
-  ];
-
   const container = document.getElementById('kpiGrid');
-  container.innerHTML = cards.map(c => {
-    const count = counts[c.key];
-    const pct = ((count / total) * 100).toFixed(1);
-    const isActive = activeStatusFilter === c.key;
+  container.innerHTML = projectStatuses.map(status => {
+    const cfg = STATUS_CONFIG[status];
+    const count = counts[status] || 0;
+    const pct = total ? ((count / total) * 100).toFixed(1) : '0.0';
+    const isActive = activeStatusFilter === status;
     return `
-      <button onclick="setStatusFilter('${c.key}')" class="kpi-card text-left bg-white rounded-xl border ${isActive ? 'border-blue-600 ring-2 ring-blue-500/30' : 'border-slate-200'} p-3 shadow-2xs cursor-pointer">
+      <button onclick="setStatusFilter('${status}')" class="kpi-card text-left bg-white rounded-xl border ${isActive ? 'border-blue-600 ring-2 ring-blue-500/30' : 'border-slate-200'} p-3 shadow-2xs cursor-pointer">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[10px] font-bold tracking-wide text-slate-500 truncate">${c.title}</span>
-          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c.color}"></span>
+          <span class="text-[10px] font-bold tracking-wide text-slate-500 truncate">${cfg.label}</span>
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cfg.color}"></span>
         </div>
         <div class="mt-1.5 flex items-baseline justify-between gap-1">
-          <span class="text-xl font-extrabold" style="color:${c.color}">${count} <span class="text-xs font-semibold text-slate-500">Units</span></span>
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${c.bg}">${pct}%</span>
+          <span class="text-xl font-extrabold" style="color:${cfg.color}">${count} <span class="text-xs font-semibold text-slate-500">Units</span></span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${cfg.kpiBg}">${pct}%</span>
         </div>
       </button>
     `;
@@ -310,7 +322,7 @@ function renderMapUnits() {
 
 function renderLegendToggles() {
   const container = document.getElementById('legendToggleList');
-  container.innerHTML = Object.keys(STATUS_CONFIG).map(status => {
+  container.innerHTML = getProjectStatuses().map(status => {
     const cfg = STATUS_CONFIG[status];
     const count = units.filter(u => u.status === status).length;
     const checked = !hiddenStatuses.has(status);
@@ -732,12 +744,12 @@ function exportPresentationSlidePNG(mode = 'download') {
       const counts = {};
       units.forEach(u => { counts[u.status] = (counts[u.status] || 0) + 1; });
 
+      const activeStatuses = getProjectStatuses();
       const legendItems = [
-        { key: 'TERSEWA BARU', label: 'TERSEWA BARU', color: '#16a34a' },
-        { key: 'TERJUAL', label: 'TERJUAL', color: '#dc2626' },
-        { key: 'EVENT SPACE', label: 'EVENT SPACE', color: '#c2651c' },
-        { key: 'SEWA EXISTING', label: 'SEWA EXISTING', color: '#eab308' },
-        { key: 'AVAILABLE', label: 'AVAILABLE', color: '#0284c7', featured: true }
+        ...activeStatuses
+          .filter(s => s !== 'AVAILABLE')
+          .map(s => ({ key: s, label: STATUS_CONFIG[s].label, color: STATUS_CONFIG[s].color })),
+        { key: 'AVAILABLE', label: 'AVAILABLE', color: STATUS_CONFIG['AVAILABLE'].color, featured: true }
       ];
 
       let curY = 415;

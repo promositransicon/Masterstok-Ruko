@@ -1,10 +1,10 @@
 const STATUS_CONFIG = {
-  'TERSEWA BARU':  { color: '#16a34a', badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200', label: 'TERSEWA BARU' },
-  'TERJUAL':       { color: '#dc2626', badgeBg: 'bg-red-50 text-red-700 border-red-200', label: 'TERJUAL' },
-  'AVAILABLE':     { color: '#0284c7', badgeBg: 'bg-sky-50 text-sky-700 border-sky-200', label: 'AVAILABLE' },
-  'EVENT SPACE':   { color: '#c2651c', badgeBg: 'bg-orange-50 text-orange-800 border-orange-200', label: 'EVENT SPACE' },
-  'SEWA EXISTING': { color: '#eab308', badgeBg: 'bg-yellow-50 text-yellow-800 border-yellow-200', label: 'SEWA EXISTING' },
-  'BOOKED':        { color: '#7e22ce', badgeBg: 'bg-purple-50 text-purple-700 border-purple-200', label: 'BOOKED' }
+  'TERSEWA BARU':  { color: '#16a34a', badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200', kpiBg: 'bg-emerald-50 text-emerald-700', label: 'TERSEWA BARU', optionLabel: 'TERSEWA BARU' },
+  'TERJUAL':       { color: '#dc2626', badgeBg: 'bg-red-50 text-red-700 border-red-200', kpiBg: 'bg-red-50 text-red-700', label: 'TERJUAL', optionLabel: 'TERJUAL' },
+  'AVAILABLE':     { color: '#0284c7', badgeBg: 'bg-sky-50 text-sky-700 border-sky-200', kpiBg: 'bg-sky-50 text-sky-700', label: 'AVAILABLE', optionLabel: 'AVAILABLE' },
+  'EVENT SPACE':   { color: '#c2651c', badgeBg: 'bg-orange-50 text-orange-800 border-orange-200', kpiBg: 'bg-orange-50 text-orange-800', label: 'EVENT SPACE', optionLabel: 'EVENT SPACE' },
+  'SEWA EXISTING': { color: '#eab308', badgeBg: 'bg-yellow-50 text-yellow-800 border-yellow-200', kpiBg: 'bg-yellow-50 text-yellow-800', label: 'SEWA EXISTING', optionLabel: 'SEWA EXISTING (SEWA LAMA)' },
+  'BOOKED':        { color: '#7e22ce', badgeBg: 'bg-purple-50 text-purple-700 border-purple-200', kpiBg: 'bg-purple-50 text-purple-700', label: 'BOOKED', optionLabel: 'BOOKED' }
 };
 
 /**
@@ -386,6 +386,7 @@ const PROJECTS = {
     logKey: 'transpark_lampung_logs_v5',
     syncKey: 'transpark_lampung_sync_v2',
     defaultUnitId: '11A',
+    statuses: ['TERSEWA BARU', 'TERJUAL', 'AVAILABLE', 'EVENT SPACE', 'BOOKED'],
     buildUnits: buildLampungUnits
   },
   jember: {
@@ -404,6 +405,7 @@ const PROJECTS = {
     logKey: 'transpark_jember_logs_v1',
     syncKey: 'transpark_jember_sync_v1',
     defaultUnitId: 'B16',
+    statuses: ['TERSEWA BARU', 'TERJUAL', 'AVAILABLE', 'SEWA EXISTING', 'BOOKED'],
     buildUnits: buildJemberUnits
   },
   kupang: {
@@ -422,6 +424,7 @@ const PROJECTS = {
     logKey: 'transpark_kupang_logs_v3',
     syncKey: 'transpark_kupang_sync_v1',
     defaultUnitId: '70',
+    statuses: ['TERSEWA BARU', 'TERJUAL', 'AVAILABLE', 'SEWA EXISTING', 'BOOKED'],
     buildUnits: buildKupangUnits
   }
 };
