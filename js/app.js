@@ -151,7 +151,7 @@ function loadProject(projectId) {
   document.getElementById('dashboardTitle').textContent = `${proj.name.toUpperCase()} — MASTERPLAN STOCK DASHBOARD`;
 
   const sheetLink = document.getElementById('openSheetLink');
-  if (proj.sheetUrl) {
+  if (proj.sheetUrl && isAdminActive()) {
     sheetLink.href = proj.sheetUrl;
     sheetLink.classList.remove('hidden');
     sheetLink.classList.add('inline-flex');
