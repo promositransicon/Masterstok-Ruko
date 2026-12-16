@@ -714,10 +714,10 @@ function showToast(message) {
   toast._hideTimer = setTimeout(() => toast.classList.add('opacity-0'), 2400);
 }
 
-function deliverCanvasPng(canvas, filename, label, mode = 'download') {
+function deliverCanvasImage(canvas, filename, label, mode = 'download', mimeType = 'image/png', quality = 0.95) {
   if (mode === 'clipboard') {
     if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
-      alert('Clipboard image copy is not supported in this browser context. Please use Download PNG instead.');
+      alert('Clipboard image copy is not supported in this browser context. Please use Download instead.');
       return;
     }
     canvas.toBlob(async (blob) => {
@@ -735,26 +735,30 @@ function deliverCanvasPng(canvas, filename, label, mode = 'download') {
 
   const a = document.createElement('a');
   a.download = filename;
-  a.href = canvas.toDataURL('image/png');
+  a.href = mimeType === 'image/jpeg' ? canvas.toDataURL('image/jpeg', quality) : canvas.toDataURL('image/png');
   a.click();
   addLog(`Exported ${label}`);
 }
 
-// Export High-Res Slide PNG (Transparent Background)
-function exportSlidePNG(mode = 'download') {
+function renderMasterplanExportCanvas(transparentBg = true) {
   const proj = getProject();
   const overlayUrl = buildOverlayBlobUrl();
   const scaleFactor = proj.width <= 700 ? 3 : 2;
   const tasks = [loadImageAsset(proj.baseImage), loadImageAsset(overlayUrl)];
   if (proj.topImage) tasks.push(loadImageAsset(proj.topImage.href));
 
-  Promise.all(tasks)
+  return Promise.all(tasks)
     .then(([baseImg, overlayImg, topImg]) => {
       const canvas = document.createElement('canvas');
       canvas.width = proj.width * scaleFactor;
       canvas.height = proj.height * scaleFactor;
       const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (transparentBg) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
       ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
       ctx.drawImage(overlayImg, 0, 0, canvas.width, canvas.height);
       if (topImg && proj.topImage) {
@@ -767,17 +771,46 @@ function exportSlidePNG(mode = 'download') {
         );
       }
       URL.revokeObjectURL(overlayUrl);
+      return { canvas, proj };
+    })
+    .catch((err) => {
+      URL.revokeObjectURL(overlayUrl);
+      throw err;
+    });
+}
 
-      deliverCanvasPng(
+// Export High-Res Slide PNG (Transparent Background)
+function exportSlidePNG(mode = 'download') {
+  renderMasterplanExportCanvas(true)
+    .then(({ canvas, proj }) => {
+      deliverCanvasImage(
         canvas,
         `Trans_Park_${proj.shortName}_Masterplan_${new Date().toISOString().slice(0, 10)}.png`,
         `transparent Slide PNG (${proj.shortName})`,
-        mode
+        mode,
+        'image/png'
       );
     })
     .catch(() => {
-      URL.revokeObjectURL(overlayUrl);
       alert('PNG export requires serving the project over HTTP (e.g. "python3 -m http.server") due to browser canvas security restrictions on file:// URLs.');
+    });
+}
+
+// Export High-Res Slide JPG (White Background, Without Legend)
+function exportSlideJPG(mode = 'download') {
+  renderMasterplanExportCanvas(false)
+    .then(({ canvas, proj }) => {
+      deliverCanvasImage(
+        canvas,
+        `Trans_Park_${proj.shortName}_Slide_${new Date().toISOString().slice(0, 10)}.jpg`,
+        `Slide JPG (${proj.shortName})`,
+        mode,
+        'image/jpeg',
+        0.95
+      );
+    })
+    .catch(() => {
+      alert('JPG export requires serving the project over HTTP (e.g. "python3 -m http.server") due to browser canvas security restrictions on file:// URLs.');
     });
 }
 
@@ -931,11 +964,12 @@ function exportPresentationSlidePNG(mode = 'download') {
         }
       });
 
-      deliverCanvasPng(
+      deliverCanvasImage(
         canvas,
         `Trans_Park_${proj.shortName}_Slide_Legend_${new Date().toISOString().slice(0, 10)}.png`,
         `Presentation Slide PNG (${proj.shortName})`,
-        mode
+        mode,
+        'image/png'
       );
     })
     .catch(() => {
