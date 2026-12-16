@@ -6,7 +6,7 @@
   <title>Trans Park Lampung — Masterplan Stock Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/main.css?v=20261211" />
+  <link rel="stylesheet" href="styles/main.css?v=20261216" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -39,12 +39,12 @@
 
       <!-- Action Controls -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="openSyncModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer">
+        <button onclick="openSyncModal()" class="admin-only inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer">
           <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           Google Sheets Sync
         </button>
 
-        <a id="openSheetLink" href="https://docs.google.com/spreadsheets/d/1ymO4XiN7V3t4Lsf9yyCYEJI189rYRC3w4ovyDt3xahE/edit" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+        <a id="openSheetLink" href="https://docs.google.com/spreadsheets/d/1ymO4XiN7V3t4Lsf9yyCYEJI189rYRC3w4ovyDt3xahE/edit" target="_blank" rel="noopener noreferrer" class="admin-only inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
           <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 4h-6V5h6v2zm-8 0H5V5h6v2zm0 4H5V9h6v2zm8 0h-6V9h6v2zm-8 4H5v-2h6v2zm8 0h-6v-2h6v2zm-8 4H5v-2h6v2zm8 0h-6v-2h6v2z"/></svg>
           Open Sheet ↗
         </a>
@@ -95,6 +95,10 @@
           <input id="globalSearch" type="text" placeholder="Search unit (e.g. 11A)..." oninput="handleSearch(this.value)" class="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white w-44 lg:w-52" />
           <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </div>
+
+        <button id="adminLogoutBtn" onclick="logoutAdmin()" class="admin-only hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition cursor-pointer" title="Lock Admin Session">
+          Logout
+        </button>
       </div>
     </div>
   </header>
@@ -197,11 +201,42 @@
         </div>
       </section>
 
-      <!-- RIGHT SIDEBAR: UNIT EDITOR & STOCK MANAGEMENT -->
+      <!-- RIGHT SIDEBAR: UNIT EDITOR / VIEWER & STOCK MANAGEMENT -->
       <aside class="xl:col-span-4 space-y-4 no-print">
 
-        <!-- Unit Status Editor Card -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4">
+        <!-- Unit Details Card (Viewer Mode Only) -->
+        <div id="unitViewerCard" class="viewer-only hidden bg-white rounded-xl border border-slate-200 shadow-xs p-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Unit Details</h2>
+              <p class="text-[11px] text-slate-500">Click any unit on the map or table to inspect</p>
+            </div>
+            <span id="viewerUnitBadge" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200">
+              Unit 11A
+            </span>
+          </div>
+          <div class="mt-3 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between py-1 border-b border-slate-100">
+              <span class="font-semibold text-slate-500">Status</span>
+              <span id="viewerStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border">AVAILABLE</span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-slate-100 gap-3">
+              <span class="font-semibold text-slate-500">Zone / Block</span>
+              <span id="viewerZoneText" class="font-semibold text-slate-800 text-right">—</span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-slate-100 gap-3">
+              <span class="font-semibold text-slate-500">Tenant / Buyer</span>
+              <span id="viewerTenantText" class="font-semibold text-slate-800 text-right">—</span>
+            </div>
+            <div class="flex items-center justify-between py-1 gap-3">
+              <span class="font-semibold text-slate-500">Notes</span>
+              <span id="viewerNotesText" class="text-slate-600 text-right">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unit Status Editor Card (Admin Mode Only) -->
+        <div id="unitEditorCard" class="admin-only bg-white rounded-xl border border-slate-200 shadow-xs p-4">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h2 class="text-sm font-bold text-slate-900">Update Unit Status</h2>
@@ -282,7 +317,7 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-4">
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Updates</h3>
-            <button onclick="resetDemoData()" class="text-[11px] text-slate-400 hover:text-rose-600 cursor-pointer">Reset Default</button>
+            <button onclick="resetDemoData()" class="admin-only text-[11px] text-slate-400 hover:text-rose-600 cursor-pointer">Reset Default</button>
           </div>
           <ul id="activityLog" class="space-y-2 text-xs text-slate-600 max-h-40 overflow-y-auto">
           </ul>
@@ -295,7 +330,7 @@
       <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="stockTableTitle" class="text-sm font-bold text-slate-900">Complete Masterplan Stock Table (67 Units)</h2>
-          <p class="text-xs text-slate-500">Click any row to highlight & edit on the masterplan map</p>
+          <p id="stockTableSubtitle" class="text-xs text-slate-500">Click any row to highlight & edit on the masterplan map</p>
         </div>
         <div class="flex items-center gap-2">
           <div class="relative inline-flex rounded-lg" data-export-dropdown>
@@ -310,7 +345,7 @@
               <button type="button" onclick="closeExportMenus(); exportCSV('clipboard')" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Copy to Clipboard</button>
             </div>
           </div>
-          <label class="px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition cursor-pointer">
+          <label class="admin-only px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition cursor-pointer">
             Import CSV
             <input type="file" accept=".csv" onchange="importCSV(event)" class="hidden" />
           </label>
@@ -325,7 +360,7 @@
               <th class="py-2.5 px-4 font-bold">Status</th>
               <th class="py-2.5 px-4 font-bold">Tenant / Buyer</th>
               <th class="py-2.5 px-4 font-bold">Notes</th>
-              <th class="py-2.5 px-4 font-bold text-right">Action</th>
+              <th class="admin-only py-2.5 px-4 font-bold text-right">Action</th>
             </tr>
           </thead>
           <tbody id="stockTableBody" class="divide-y divide-slate-100">
@@ -425,7 +460,37 @@ function doPost(e) {
     </div>
   </div>
 
-  <script src="js/units-data.js?v=20261211"></script>
-  <script src="js/app.js?v=20261211"></script>
+  <!-- ADMIN LOGIN OVERLAY -->
+  <div id="adminLoginOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 p-6">
+      <div class="flex flex-col items-center text-center mb-5">
+        <img src="assets/transpark-logo.png" alt="Trans Park" class="h-12 w-auto object-contain mb-3" />
+        <h2 class="text-base font-extrabold text-slate-900">Admin Dashboard Login</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Sign in to edit masterplan stock data</p>
+      </div>
+      <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <div>
+          <label for="adminLoginId" class="block text-[11px] font-semibold text-slate-600 mb-1">Admin ID</label>
+          <input id="adminLoginId" type="text" required autocomplete="username" placeholder="Enter admin ID" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
+        </div>
+        <div>
+          <label for="adminLoginPw" class="block text-[11px] font-semibold text-slate-600 mb-1">Password</label>
+          <input id="adminLoginPw" type="password" required autocomplete="current-password" placeholder="Enter password" class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
+        </div>
+        <p id="adminLoginError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+          Invalid Admin ID or Password.
+        </p>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-4 rounded-lg shadow-xs transition cursor-pointer">
+          Sign In to Admin
+        </button>
+      </form>
+      <div class="mt-4 pt-3 border-t border-slate-100 text-center">
+        <a href="../transpark/" class="text-[11px] font-semibold text-slate-500 hover:text-blue-600">Open View-Only Dashboard →</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/units-data.js?v=20261216"></script>
+  <script src="js/app.js?v=20261216"></script>
 </body>
 </html>

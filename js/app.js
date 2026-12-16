@@ -2,6 +2,12 @@
 const ACTIVE_PROJECT_KEY = 'transpark_active_project_v1';
 const NAV_OPEN_KEY = 'transpark_nav_open_v1';
 const PERMANENT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwQ3wIFYeNJA8LxXNYl1_QJ2zFNt0ZwTUdm8DbzQtNI7uD8DcgfuvbEj05syyZgXAk-Vw/exec';
+const IS_ADMIN_ROUTE = window.DASHBOARD_MODE === 'admin' || /\/admintranspark(\/|$)/i.test(window.location.pathname);
+const ADMIN_AUTH_KEY = 'transpark_admin_auth_v1';
+const ADMIN_ID = 'admin';
+const ADMIN_PW = 'transpark';
+
+let isInitialized = false;
 
 let currentProjectId = 'lampung';
 let isNavOpen = true;
@@ -25,7 +31,72 @@ function getProjectStatuses() {
   return proj.statuses || Object.keys(STATUS_CONFIG);
 }
 
-function init() {
+function isAdminAuthenticated() {
+  return sessionStorage.getItem(ADMIN_AUTH_KEY) === '1';
+}
+
+function isAdminActive() {
+  return IS_ADMIN_ROUTE && isAdminAuthenticated();
+}
+
+function applyRoleUI() {
+  const adminActive = isAdminActive();
+  document.querySelectorAll('.admin-only').forEach(el => {
+    if (adminActive) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+  document.querySelectorAll('.viewer-only').forEach(el => {
+    if (adminActive) el.classList.add('hidden');
+    else el.classList.remove('hidden');
+  });
+
+  const subtitleEl = document.getElementById('stockTableSubtitle');
+  if (subtitleEl) {
+    subtitleEl.textContent = adminActive
+      ? 'Click any row to highlight & edit on the masterplan map'
+      : 'Click any row to highlight on the masterplan map';
+  }
+}
+
+function showAdminLoginOverlay() {
+  const overlay = document.getElementById('adminLoginOverlay');
+  if (overlay) overlay.classList.remove('hidden');
+  const idInput = document.getElementById('adminLoginId');
+  if (idInput) setTimeout(() => idInput.focus(), 50);
+}
+
+function hideAdminLoginOverlay() {
+  const overlay = document.getElementById('adminLoginOverlay');
+  if (overlay) overlay.classList.add('hidden');
+}
+
+function handleAdminLogin(e) {
+  e.preventDefault();
+  const idVal = document.getElementById('adminLoginId').value.trim();
+  const pwVal = document.getElementById('adminLoginPw').value;
+  const errEl = document.getElementById('adminLoginError');
+
+  if (idVal === ADMIN_ID && pwVal === ADMIN_PW) {
+    sessionStorage.setItem(ADMIN_AUTH_KEY, '1');
+    if (errEl) errEl.classList.add('hidden');
+    hideAdminLoginOverlay();
+    startDashboard();
+  } else {
+    if (errEl) errEl.classList.remove('hidden');
+  }
+}
+
+function logoutAdmin() {
+  sessionStorage.removeItem(ADMIN_AUTH_KEY);
+  applyRoleUI();
+  const pwEl = document.getElementById('adminLoginPw');
+  if (pwEl) pwEl.value = '';
+  showAdminLoginOverlay();
+}
+
+function startDashboard() {
+  applyRoleUI();
+
   const savedNav = localStorage.getItem(NAV_OPEN_KEY);
   isNavOpen = savedNav === null ? true : savedNav === 'true';
   applyNavVisibility();
@@ -34,7 +105,20 @@ function init() {
   currentProjectId = (savedProj && PROJECTS[savedProj]) ? savedProj : 'lampung';
 
   loadProject(currentProjectId);
-  setupPanZoom();
+  if (!isInitialized) {
+    setupPanZoom();
+    isInitialized = true;
+  }
+}
+
+function init() {
+  if (IS_ADMIN_ROUTE && !isAdminAuthenticated()) {
+    applyRoleUI();
+    showAdminLoginOverlay();
+    return;
+  }
+  hideAdminLoginOverlay();
+  startDashboard();
 }
 
 function loadProject(projectId) {
@@ -80,7 +164,9 @@ function loadProject(projectId) {
   const syncCfg = JSON.parse(localStorage.getItem(proj.syncKey) || '{}');
   document.getElementById('csvUrlInput').value = syncCfg.csvUrl || '';
   document.getElementById('appsScriptUrlInput').value = PERMANENT_APPS_SCRIPT_URL;
-  document.getElementById('syncStatusText').textContent = 'Two-Way Apps Script Linked';
+  document.getElementById('syncStatusText').textContent = isAdminActive()
+    ? 'Two-Way Apps Script Linked'
+    : 'View Only • Live Stock';
 
   // Update Map SVG & Layers
   const svg = document.getElementById('masterplanSvg');
@@ -364,9 +450,7 @@ function renderTable() {
         </td>
         <td class="py-2 px-4 font-medium text-slate-800">${u.tenant || '<span class="text-slate-400 italic">—</span>'}</td>
         <td class="py-2 px-4 text-slate-500">${u.notes || '—'}</td>
-        <td class="py-2 px-4 text-right">
-          <button class="text-blue-600 font-semibold hover:underline">Edit</button>
-        </td>
+        ${isAdminActive() ? `<td class="py-2 px-4 text-right"><button class="text-blue-600 font-semibold hover:underline">Edit</button></td>` : ''}
       </tr>
     `;
   }).join('');
@@ -391,18 +475,38 @@ function selectUnit(id) {
   const u = units.find(item => item.id === id);
   if (!u) return;
   selectedUnitId = id;
-  document.getElementById('editorUnitBadge').textContent = id === 'EVENT SPACE' ? 'EVENT SPACE' : `Unit ${id}`;
+  const label = id === 'EVENT SPACE' ? 'EVENT SPACE' : `Unit ${id}`;
+
+  document.getElementById('editorUnitBadge').textContent = label;
   document.getElementById('editUnitSelect').value = id;
   document.getElementById('editStatusSelect').value = u.status;
   document.getElementById('editTenantInput').value = u.tenant || '';
   document.getElementById('editZoneInput').value = u.zone || '';
   document.getElementById('editNotesInput').value = u.notes || '';
+
+  // Populate read-only Viewer details card
+  const cfg = STATUS_CONFIG[u.status] || STATUS_CONFIG['AVAILABLE'];
+  const vBadge = document.getElementById('viewerUnitBadge');
+  if (vBadge) vBadge.textContent = label;
+  const vStatus = document.getElementById('viewerStatusBadge');
+  if (vStatus) {
+    vStatus.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${cfg.badgeBg}`;
+    vStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${cfg.color}"></span>${u.status}`;
+  }
+  const vZone = document.getElementById('viewerZoneText');
+  if (vZone) vZone.textContent = u.zone || '—';
+  const vTenant = document.getElementById('viewerTenantText');
+  if (vTenant) vTenant.textContent = u.tenant || '—';
+  const vNotes = document.getElementById('viewerNotesText');
+  if (vNotes) vNotes.textContent = u.notes || '—';
+
   renderMapUnits();
   renderTable();
 }
 
 async function saveUnitEdit(e) {
   e.preventDefault();
+  if (!isAdminActive()) return;
   const id = document.getElementById('editUnitSelect').value;
   const u = units.find(item => item.id === id);
   if (!u) return;
@@ -868,6 +972,7 @@ async function exportCSV(mode = 'download') {
 }
 
 function importCSV(event) {
+  if (!isAdminActive()) return;
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -899,7 +1004,10 @@ function applyCsvText(csvText) {
 }
 
 // Google Sheets Sync Modal
-function openSyncModal() { document.getElementById('syncModal').classList.remove('hidden'); }
+function openSyncModal() {
+  if (!isAdminActive()) return;
+  document.getElementById('syncModal').classList.remove('hidden');
+}
 function closeSyncModal() { document.getElementById('syncModal').classList.add('hidden'); }
 
 function saveSyncSettings() {
@@ -943,11 +1051,15 @@ async function syncFromAppsScript(silent = false) {
     saveState();
     renderAll();
     selectUnit(selectedUnitId);
-    document.getElementById('syncStatusText').textContent = 'Two-Way Apps Script Linked';
+    document.getElementById('syncStatusText').textContent = isAdminActive()
+      ? 'Two-Way Apps Script Linked'
+      : 'View Only • Live Stock';
     addLog(`Pulled <b>${updatedCount}</b> units from Google Sheet (${proj.shortName})`);
     if (!silent) closeSyncModal();
   } catch (err) {
-    document.getElementById('syncStatusText').textContent = 'Two-Way Apps Script Linked';
+    document.getElementById('syncStatusText').textContent = isAdminActive()
+      ? 'Two-Way Apps Script Linked'
+      : 'View Only • Live Stock';
     if (!silent) {
       alert('Could not pull from Google Apps Script. Make sure the updated Apps Script code is deployed as a Web App.');
     }
@@ -978,6 +1090,7 @@ function copyAppsScript() {
 }
 
 function resetDemoData() {
+  if (!isAdminActive()) return;
   const proj = getProject();
   if (!confirm(`Reset all ${units.length} units in ${proj.name} back to default initial stock?`)) return;
   units = proj.buildUnits();
