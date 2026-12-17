@@ -198,7 +198,7 @@ function loadProject(projectId) {
 
   document.getElementById('stockTableTitle').textContent = `Complete Masterplan Stock Table (${units.length} Units)`;
 
-  const savedDeg = localStorage.getItem(`transpark_compass_deg_${proj.id}`);
+  const savedDeg = localStorage.getItem(`transpark_compass_deg_v2_${proj.id}`);
   compassDeg = savedDeg !== null ? Number(savedDeg) : (proj.compassDeg || 0);
   renderCompass();
 
@@ -685,7 +685,7 @@ function toggleCompass() {
 
 function rotateCompass(delta = 45) {
   compassDeg = ((compassDeg + delta) % 360 + 360) % 360;
-  localStorage.setItem(`transpark_compass_deg_${getProject().id}`, String(compassDeg));
+  localStorage.setItem(`transpark_compass_deg_v2_${getProject().id}`, String(compassDeg));
   renderCompass();
 }
 

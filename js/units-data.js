@@ -386,6 +386,7 @@ const PROJECTS = {
     logKey: 'transpark_lampung_logs_v5',
     syncKey: 'transpark_lampung_sync_v2',
     defaultUnitId: '11A',
+    compassDeg: 180,
     statuses: ['TERSEWA BARU', 'TERJUAL', 'AVAILABLE', 'EVENT SPACE', 'BOOKED'],
     buildUnits: buildLampungUnits
   },
