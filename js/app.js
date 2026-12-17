@@ -1,6 +1,7 @@
 // STATE
 const ACTIVE_PROJECT_KEY = 'transpark_active_project_v1';
 const NAV_OPEN_KEY = 'transpark_nav_open_v1';
+const COMPASS_VISIBLE_KEY = 'transpark_compass_visible_v1';
 const PERMANENT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwQ3wIFYeNJA8LxXNYl1_QJ2zFNt0ZwTUdm8DbzQtNI7uD8DcgfuvbEj05syyZgXAk-Vw/exec';
 const IS_ADMIN_ROUTE = window.DASHBOARD_MODE === 'admin' || /\/admintranspark(\/|$)/i.test(window.location.pathname);
 const ADMIN_AUTH_KEY = 'transpark_admin_auth_v1';
@@ -11,6 +12,8 @@ let isInitialized = false;
 
 let currentProjectId = 'lampung';
 let isNavOpen = true;
+let isCompassVisible = true;
+let compassDeg = 0;
 let units = [];
 let selectedUnitId = '11A';
 let activeStatusFilter = 'ALL';
@@ -100,6 +103,9 @@ function startDashboard() {
   const savedNav = localStorage.getItem(NAV_OPEN_KEY);
   isNavOpen = savedNav === null ? true : savedNav === 'true';
   applyNavVisibility();
+
+  const savedCompassVis = localStorage.getItem(COMPASS_VISIBLE_KEY);
+  isCompassVisible = savedCompassVis === null ? true : savedCompassVis === 'true';
 
   const savedProj = localStorage.getItem(ACTIVE_PROJECT_KEY);
   currentProjectId = (savedProj && PROJECTS[savedProj]) ? savedProj : 'lampung';
@@ -191,6 +197,10 @@ function loadProject(projectId) {
   }
 
   document.getElementById('stockTableTitle').textContent = `Complete Masterplan Stock Table (${units.length} Units)`;
+
+  const savedDeg = localStorage.getItem(`transpark_compass_deg_${proj.id}`);
+  compassDeg = savedDeg !== null ? Number(savedDeg) : (proj.compassDeg || 0);
+  renderCompass();
 
   resetZoom();
   populateUnitDropdown();
@@ -364,7 +374,7 @@ function renderMapUnits() {
 
     shape.addEventListener('click', (e) => {
       e.stopPropagation();
-      selectUnit(u.id);
+      selectUnit(u.id, true);
     });
     shape.addEventListener('mouseenter', (e) => showTooltip(e, u));
     shape.addEventListener('mousemove', (e) => moveTooltip(e));
@@ -439,7 +449,7 @@ function renderTable() {
     const cfg = STATUS_CONFIG[u.status] || STATUS_CONFIG['AVAILABLE'];
     const isSelected = u.id === selectedUnitId;
     return `
-      <tr onclick="selectUnit('${u.id}')" class="hover:bg-blue-50/50 cursor-pointer ${isSelected ? 'bg-blue-50/80' : ''}">
+      <tr onclick="selectUnit('${u.id}', true)" class="hover:bg-blue-50/50 cursor-pointer ${isSelected ? 'bg-blue-50/80' : ''}">
         <td class="py-2 px-4 font-extrabold text-slate-900">${u.id}</td>
         <td class="py-2 px-4 text-slate-600">${u.zone}</td>
         <td class="py-2 px-4">
@@ -471,11 +481,57 @@ function populateUnitDropdown() {
   sel.innerHTML = units.map(u => `<option value="${u.id}">Unit ${u.id} (${u.zone})</option>`).join('');
 }
 
-function selectUnit(id) {
+function deselectUnit() {
+  selectedUnitId = null;
+
+  const eBadge = document.getElementById('editorUnitBadge');
+  if (eBadge) eBadge.textContent = 'No Unit';
+  const eSel = document.getElementById('editUnitSelect');
+  if (eSel) eSel.value = '';
+  const eTenant = document.getElementById('editTenantInput');
+  if (eTenant) eTenant.value = '';
+  const eZone = document.getElementById('editZoneInput');
+  if (eZone) eZone.value = '';
+  const eNotes = document.getElementById('editNotesInput');
+  if (eNotes) eNotes.value = '';
+
+  const dEditorBtn = document.getElementById('deselectEditorBtn');
+  if (dEditorBtn) dEditorBtn.classList.add('hidden');
+  const dViewerBtn = document.getElementById('deselectViewerBtn');
+  if (dViewerBtn) dViewerBtn.classList.add('hidden');
+
+  const vBadge = document.getElementById('viewerUnitBadge');
+  if (vBadge) vBadge.textContent = 'No Unit';
+  const vStatus = document.getElementById('viewerStatusBadge');
+  if (vStatus) {
+    vStatus.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-slate-100 text-slate-500 border-slate-200';
+    vStatus.textContent = '—';
+  }
+  const vZone = document.getElementById('viewerZoneText');
+  if (vZone) vZone.textContent = 'Select a unit on the map or table';
+  const vTenant = document.getElementById('viewerTenantText');
+  if (vTenant) vTenant.textContent = '—';
+  const vNotes = document.getElementById('viewerNotesText');
+  if (vNotes) vNotes.textContent = '—';
+
+  renderMapUnits();
+  renderTable();
+}
+
+function selectUnit(id, toggleIfSame = false) {
+  if (toggleIfSame && selectedUnitId === id) {
+    deselectUnit();
+    return;
+  }
   const u = units.find(item => item.id === id);
   if (!u) return;
   selectedUnitId = id;
   const label = id === 'EVENT SPACE' ? 'EVENT SPACE' : `Unit ${id}`;
+
+  const dEditorBtn = document.getElementById('deselectEditorBtn');
+  if (dEditorBtn) dEditorBtn.classList.remove('hidden');
+  const dViewerBtn = document.getElementById('deselectViewerBtn');
+  if (dViewerBtn) dViewerBtn.classList.remove('hidden');
 
   document.getElementById('editorUnitBadge').textContent = label;
   document.getElementById('editUnitSelect').value = id;
@@ -621,16 +677,129 @@ function resetZoom() {
   updateTransform();
 }
 
+function toggleCompass() {
+  isCompassVisible = !isCompassVisible;
+  localStorage.setItem(COMPASS_VISIBLE_KEY, String(isCompassVisible));
+  renderCompass();
+}
+
+function rotateCompass(delta = 45) {
+  compassDeg = ((compassDeg + delta) % 360 + 360) % 360;
+  localStorage.setItem(`transpark_compass_deg_${getProject().id}`, String(compassDeg));
+  renderCompass();
+}
+
+function renderCompass() {
+  const widget = document.getElementById('mapCompass');
+  const btn = document.getElementById('compassToggleBtn');
+  const rose = document.getElementById('compassRoseSvg');
+  const label = document.getElementById('compassDegLabel');
+
+  if (widget) {
+    widget.classList.toggle('hidden', !isCompassVisible);
+  }
+  if (btn) {
+    btn.className = isCompassVisible
+      ? 'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition cursor-pointer'
+      : 'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition cursor-pointer';
+  }
+  if (rose) {
+    rose.style.transform = `rotate(${compassDeg}deg)`;
+  }
+  if (label) {
+    label.textContent = `N ${compassDeg}°`;
+  }
+}
+
+function drawCompassOnCanvas(ctx, cx, cy, radius, deg = 0) {
+  ctx.save();
+  const boxSize = radius * 2.55;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - boxSize / 2, cy - boxSize / 2, boxSize, boxSize + 18, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.translate(cx, cy);
+  ctx.rotate((deg * Math.PI) / 180);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.76, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.moveTo(0, -radius * 0.72);
+  ctx.lineTo(radius * 0.18, 0);
+  ctx.lineTo(0, -radius * 0.16);
+  ctx.lineTo(-radius * 0.18, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#64748b';
+  ctx.beginPath();
+  ctx.moveTo(0, radius * 0.72);
+  ctx.lineTo(radius * 0.18, 0);
+  ctx.lineTo(0, radius * 0.16);
+  ctx.lineTo(-radius * 0.18, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.09, 0, Math.PI * 2);
+  ctx.fill();
+
+  const fontPx = Math.max(10, Math.round(radius * 0.28));
+  ctx.font = `800 ${fontPx}px Inter, -apple-system, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#dc2626';
+  ctx.fillText('N', 0, -radius * 0.88);
+  ctx.fillStyle = '#475569';
+  ctx.fillText('E', radius * 0.88, 0);
+  ctx.fillText('S', 0, radius * 0.88);
+  ctx.fillText('W', -radius * 0.88, 0);
+
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = '#334155';
+  ctx.font = `700 ${Math.max(10, Math.round(radius * 0.26))}px Inter, -apple-system, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`COMPASS • N ${deg}°`, cx, cy + boxSize / 2 + 4);
+  ctx.restore();
+}
+
 function setupPanZoom() {
   const viewport = document.getElementById('mapViewport');
+  let downX = 0, downY = 0;
+
   viewport.addEventListener('wheel', (e) => {
     e.preventDefault();
     adjustZoom(e.deltaY < 0 ? 0.12 : -0.12);
   }, { passive: false });
 
   viewport.addEventListener('mousedown', (e) => {
-    if (e.target.closest('.unit-rect')) return;
+    if (e.target.closest('.unit-rect') || e.target.closest('#mapCompass')) return;
     isPanning = true;
+    downX = e.clientX;
+    downY = e.clientY;
     startPanX = e.clientX - translateX;
     startPanY = e.clientY - translateY;
     viewport.style.cursor = 'grabbing';
@@ -643,7 +812,13 @@ function setupPanZoom() {
     updateTransform();
   });
 
-  window.addEventListener('mouseup', () => {
+  window.addEventListener('mouseup', (e) => {
+    if (isPanning) {
+      const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (moved < 4 && !e.target.closest('.unit-rect') && !e.target.closest('#mapCompass')) {
+        deselectUnit();
+      }
+    }
     isPanning = false;
     viewport.style.cursor = 'default';
   });
@@ -796,10 +971,15 @@ function exportSlidePNG(mode = 'download') {
     });
 }
 
-// Export High-Res Slide JPG (White Background, Without Legend)
+// Export High-Res Slide JPG (White Background, Without Legend, With Compass)
 function exportSlideJPG(mode = 'download') {
   renderMasterplanExportCanvas(false)
     .then(({ canvas, proj }) => {
+      if (isCompassVisible) {
+        const ctx = canvas.getContext('2d');
+        const radius = Math.round(Math.min(canvas.width, canvas.height) * 0.042);
+        drawCompassOnCanvas(ctx, canvas.width - radius * 1.75, radius * 1.65, radius, compassDeg);
+      }
       deliverCanvasImage(
         canvas,
         `Trans_Park_${proj.shortName}_Slide_${new Date().toISOString().slice(0, 10)}.jpg`,
@@ -963,6 +1143,10 @@ function exportPresentationSlidePNG(mode = 'download') {
           curY += 66;
         }
       });
+
+      if (isCompassVisible) {
+        drawCompassOnCanvas(ctx, panelX + panelW - 110, Math.max(curY + 95, 895), 54, compassDeg);
+      }
 
       deliverCanvasImage(
         canvas,

@@ -180,6 +180,12 @@
               <span id="opacityValue" class="text-[11px] font-mono font-semibold text-slate-700 w-8 text-right">82%</span>
             </div>
 
+            <!-- Compass Toggle -->
+            <button id="compassToggleBtn" type="button" onclick="toggleCompass()" title="Toggle Compass" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="15.5,8.5 13.2,13.2 8.5,15.5 10.8,10.8" fill="currentColor"/></svg>
+              Compass
+            </button>
+
             <!-- Zoom Controls -->
             <div class="inline-flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden">
               <button onclick="adjustZoom(0.15)" title="Zoom In" class="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 border-r border-slate-200 cursor-pointer">+</button>
@@ -201,6 +207,22 @@
               <image id="topMapImage" href="assets/masterplan-top.png" x="50.94" y="37.67" width="461.15" height="425.60" preserveAspectRatio="none" style="pointer-events: none;" />
             </g>
           </svg>
+
+          <!-- Compass Overlay Widget -->
+          <div id="mapCompass" onclick="rotateCompass(45)" title="Click to rotate North orientation (+45°)" class="absolute top-3 right-3 z-20 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-xl shadow-sm p-2 flex flex-col items-center gap-0.5 cursor-pointer hover:border-blue-300 transition select-none">
+            <svg id="compassRoseSvg" viewBox="0 0 64 64" class="w-12 h-12 transition-transform duration-200" style="transform: rotate(0deg);">
+              <circle cx="32" cy="32" r="28" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+              <circle cx="32" cy="32" r="22" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 2"/>
+              <polygon points="32,8 37,32 32,27 27,32" fill="#dc2626"/>
+              <polygon points="32,56 37,32 32,37 27,32" fill="#64748b"/>
+              <circle cx="32" cy="32" r="2.5" fill="#0f172a"/>
+              <text x="32" y="6.5" text-anchor="middle" font-size="7" font-weight="800" fill="#dc2626">N</text>
+              <text x="58" y="34.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#475569">E</text>
+              <text x="32" y="62" text-anchor="middle" font-size="6.5" font-weight="700" fill="#475569">S</text>
+              <text x="6" y="34.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#475569">W</text>
+            </svg>
+            <span id="compassDegLabel" class="text-[9px] font-mono font-bold text-slate-600 leading-none">N 0°</span>
+          </div>
 
           <!-- Floating Hover Tooltip -->
           <div id="mapTooltip" class="pointer-events-none hidden fixed z-50 bg-slate-900/95 text-white rounded-lg px-3 py-2 text-xs shadow-xl border border-slate-700 max-w-xs">
@@ -233,9 +255,12 @@
               <h2 class="text-sm font-bold text-slate-900">Unit Details</h2>
               <p class="text-[11px] text-slate-500">Click any unit on the map or table to inspect</p>
             </div>
-            <span id="viewerUnitBadge" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200">
-              Unit 11A
-            </span>
+            <div class="flex items-center gap-1.5">
+              <span id="viewerUnitBadge" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200">
+                Unit 11A
+              </span>
+              <button id="deselectViewerBtn" type="button" onclick="deselectUnit()" title="Deselect unit" class="px-2 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition cursor-pointer">×</button>
+            </div>
           </div>
           <div class="mt-3 space-y-2.5 text-xs">
             <div class="flex items-center justify-between py-1 border-b border-slate-100">
@@ -264,9 +289,12 @@
               <h2 class="text-sm font-bold text-slate-900">Update Unit Status</h2>
               <p class="text-[11px] text-slate-500">Select a unit on the map or from the dropdown</p>
             </div>
-            <span id="editorUnitBadge" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200">
-              Unit 11A
-            </span>
+            <div class="flex items-center gap-1.5">
+              <span id="editorUnitBadge" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200">
+                Unit 11A
+              </span>
+              <button id="deselectEditorBtn" type="button" onclick="deselectUnit()" title="Deselect unit" class="px-2 py-1 rounded-md text-xs font-bold text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition cursor-pointer">×</button>
+            </div>
           </div>
 
           <form id="unitForm" onsubmit="saveUnitEdit(event)" class="mt-3 space-y-3">
@@ -513,7 +541,7 @@ function doPost(e) {
   </div>
 
   <script>window.DASHBOARD_MODE = "admin";</script>
-  <script src="js/units-data.js?v=20261216b"></script>
-  <script src="js/app.js?v=20261216b"></script>
+  <script src="js/units-data.js?v=20261217"></script>
+  <script src="js/app.js?v=20261217"></script>
 </body>
 </html>
