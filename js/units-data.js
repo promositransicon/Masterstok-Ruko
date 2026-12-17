@@ -17,7 +17,7 @@ function buildLampungUnits() {
   // 1. EVENT SPACE (L-shaped polygon matching base layer cutout)
   units.push({
     id: 'EVENT SPACE',
-    zone: 'West Anchor Zone',
+    zone: 'East Anchor Zone',
     x: 52, y: 39, w: 155, h: 285,
     points: '51.2,39.2 206.5,39.8 207.2,348.2 175.4,349.5 173.8,323.9 59.5,322.7',
     status: 'EVENT SPACE',
@@ -37,7 +37,7 @@ function buildLampungUnits() {
     const x = tlBounds[idx];
     const w = +(tlBounds[idx + 1] - x - 0.8).toFixed(2);
     units.push({
-      id, zone: 'North Strip West', x, y: 38.5, w, h: 35.5,
+      id, zone: 'South Strip East', x, y: 38.5, w, h: 35.5,
       status: topLeftStatuses[idx],
       tenant: topLeftStatuses[idx] === 'AVAILABLE' ? '' : `Tenant Unit ${id}`,
       notes: 'Ruko 2 Lantai', fontSize: 7.5
@@ -52,15 +52,15 @@ function buildLampungUnits() {
     const x = trBounds[idx];
     const w = +(trBounds[idx + 1] - x - 0.8).toFixed(2);
     units.push({
-      id, zone: 'North Strip East', x, y: 38.5, w, h: 35.5,
+      id, zone: 'South Strip West', x, y: 38.5, w, h: 35.5,
       status: topRightStatuses[idx],
       tenant: topRightStatuses[idx] === 'AVAILABLE' ? '' : `Tenant Unit ${id}`,
       notes: 'Ruko 2 Lantai', fontSize: 7.5
     });
   });
-  units.push({ id: '58', zone: 'North-East Corner', x: 460.8, y: 38.5, w: 32.7, h: 10.0, status: 'TERJUAL', tenant: 'Tenant Unit 58', notes: 'Corner Hook Unit', fontSize: 7.2 });
-  units.push({ id: '59', zone: 'North-East Corner', x: 460.8, y: 49.0, w: 32.7, h: 10.0, status: 'TERJUAL', tenant: 'Tenant Unit 59', notes: 'Corner Hook Unit', fontSize: 7.2 });
-  units.push({ id: '60', zone: 'North-East Corner', x: 460.8, y: 59.5, w: 32.7, h: 14.5, status: 'TERJUAL', tenant: 'Tenant Unit 60', notes: 'Corner Hook Unit', fontSize: 7.5 });
+  units.push({ id: '58', zone: 'South-West Corner', x: 460.8, y: 38.5, w: 32.7, h: 10.0, status: 'TERJUAL', tenant: 'Tenant Unit 58', notes: 'Corner Hook Unit', fontSize: 7.2 });
+  units.push({ id: '59', zone: 'South-West Corner', x: 460.8, y: 49.0, w: 32.7, h: 10.0, status: 'TERJUAL', tenant: 'Tenant Unit 59', notes: 'Corner Hook Unit', fontSize: 7.2 });
+  units.push({ id: '60', zone: 'South-West Corner', x: 460.8, y: 59.5, w: 32.7, h: 14.5, status: 'TERJUAL', tenant: 'Tenant Unit 60', notes: 'Corner Hook Unit', fontSize: 7.5 });
 
   // 4. MIDDLE-LEFT STRIP UPPER (29, 28, 27, 26, 25, 23, 21, 20)
   const mlUpperIds = ['29', '28', '27', '26', '25', '23', '21', '20'];
@@ -70,7 +70,7 @@ function buildLampungUnits() {
     const y = mluBounds[idx];
     const h = +(mluBounds[idx + 1] - y - 0.8).toFixed(2);
     units.push({
-      id, zone: 'Center-West Strip North', x: 209.8, y, w: 33.2, h,
+      id, zone: 'Center-East Strip South', x: 209.8, y, w: 33.2, h,
       status: mlUpperStatuses[idx],
       tenant: mlUpperStatuses[idx] === 'AVAILABLE' ? '' : `Tenant Unit ${id}`,
       notes: 'Facing Promenade', fontSize: 7.5
@@ -90,7 +90,7 @@ function buildLampungUnits() {
   ];
   mlLowerSpecs.forEach((item) => {
     units.push({
-      id: item.id, zone: 'Center-West Strip South', x: 209.8, y: item.y, w: 33.2, h: item.h,
+      id: item.id, zone: 'Center-East Strip North', x: 209.8, y: item.y, w: 33.2, h: item.h,
       status: item.status,
       tenant: item.id === '11A' ? 'PT. Kopi Bersama' : (item.status === 'AVAILABLE' ? '' : `Tenant Unit ${item.id}`),
       notes: item.id.startsWith('11') ? 'Double Frontage Corner' : 'Facing Promenade',
@@ -105,7 +105,7 @@ function buildLampungUnits() {
     const x = botCenterBounds[idx];
     const w = +(botCenterBounds[idx + 1] - x - 0.8).toFixed(2);
     units.push({
-      id, zone: 'South Plaza Row', x, y: 354.0, w, h: 35.5,
+      id, zone: 'North Plaza Row', x, y: 354.0, w, h: 35.5,
       status: 'TERJUAL', tenant: `Tenant Unit ${id}`, notes: 'South Entrance Access', fontSize: 7.5
     });
   });
@@ -118,7 +118,7 @@ function buildLampungUnits() {
     const y = mruBounds[idx];
     const h = +(mruBounds[idx + 1] - y - 0.8).toFixed(2);
     units.push({
-      id, zone: 'Mall West Wing North', x: 294.8, y, w: 34.5, h,
+      id, zone: 'Mall East Wing South', x: 294.8, y, w: 34.5, h,
       status: mrUpperStatuses[idx],
       tenant: mrUpperStatuses[idx] === 'AVAILABLE' ? '' : `Tenant Unit ${id}`,
       notes: 'Attached to Main Mall', fontSize: 7.2
@@ -133,12 +133,12 @@ function buildLampungUnits() {
     const y = mrlBounds[idx];
     const h = +(mrlBounds[idx + 1] - y - 0.8).toFixed(2);
     units.push({
-      id, zone: 'Mall West Wing South', x: 294.8, y, w: 34.5, h,
+      id, zone: 'Mall East Wing North', x: 294.8, y, w: 34.5, h,
       status: mrLowerStatuses[idx], tenant: `Tenant Unit ${id}`, notes: 'Attached to Main Mall', fontSize: 7.2
     });
   });
-  units.push({ id: '77', zone: 'Mall South-West Corner', x: 294.8, y: 318.5, w: 17.0, h: 34.5, status: 'TERJUAL', tenant: 'Tenant Unit 77', notes: 'Corner Mall Unit', fontSize: 7.2 });
-  units.push({ id: '78', zone: 'Mall South-West Corner', x: 312.3, y: 318.5, w: 17.0, h: 34.5, status: 'TERJUAL', tenant: 'Tenant Unit 78', notes: 'Corner Mall Unit', fontSize: 7.2 });
+  units.push({ id: '77', zone: 'Mall North-East Corner', x: 294.8, y: 318.5, w: 17.0, h: 34.5, status: 'TERJUAL', tenant: 'Tenant Unit 77', notes: 'Corner Mall Unit', fontSize: 7.2 });
+  units.push({ id: '78', zone: 'Mall North-East Corner', x: 312.3, y: 318.5, w: 17.0, h: 34.5, status: 'TERJUAL', tenant: 'Tenant Unit 78', notes: 'Corner Mall Unit', fontSize: 7.2 });
 
   // 9. BOTTOM-LEFT DETACHED BLOCK (79..83 & 1..6)
   const blBounds = [62.0, 77.0, 90.0, 102.5, 115.5, 130.0];
@@ -147,7 +147,7 @@ function buildLampungUnits() {
     const w = +(blBounds[idx + 1] - x - 0.7).toFixed(2);
     const status = idx === 0 ? 'TERSEWA BARU' : 'TERJUAL';
     units.push({
-      id, zone: 'South-West Pavilion', x, y: 363.5, w, h: 34.8,
+      id, zone: 'North-East Pavilion', x, y: 363.5, w, h: 34.8,
       status, tenant: `Tenant Unit ${id}`, notes: 'Pavilion North Facing', fontSize: 7.0
     });
   });
@@ -156,7 +156,7 @@ function buildLampungUnits() {
     const w = +(blBounds[idx + 1] - x - 0.7).toFixed(2);
     const status = idx === 0 ? 'TERSEWA BARU' : 'TERJUAL';
     units.push({
-      id, zone: 'South-West Pavilion', x, y: 399.0, w, h: 33.8,
+      id, zone: 'North-East Pavilion', x, y: 399.0, w, h: 33.8,
       status, tenant: `Tenant Unit ${id}`, notes: 'Pavilion South Facing', fontSize: 7.0
     });
   });
@@ -179,7 +179,7 @@ function buildJemberUnits() {
   ];
   aSpecs.forEach((item) => {
     units.push({
-      id: item.id, zone: 'Block A (West)', x: 277.5, y: item.y, w: 99.0, h: item.h,
+      id: item.id, zone: 'Block A (North)', x: 277.5, y: item.y, w: 99.0, h: item.h,
       status: item.status, tenant: `Tenant Unit ${item.id}`, notes: 'Anchor Commercial Bay', fontSize: 13
     });
   });
@@ -192,7 +192,7 @@ function buildJemberUnits() {
     const x = bLeftBounds[idx];
     const w = +(bLeftBounds[idx + 1] - x - 1.0).toFixed(2);
     units.push({
-      id, zone: 'Block B West', x, y: 146.5, w, h: 99.5,
+      id, zone: 'Block B North', x, y: 146.5, w, h: 99.5,
       status: bLeftStatuses[idx],
       tenant: bLeftStatuses[idx] === 'AVAILABLE' ? '' : `Tenant Unit ${id}`,
       notes: 'Ruko Promenade', fontSize: 11.5
@@ -207,7 +207,7 @@ function buildJemberUnits() {
     const x = bRightBounds[idx];
     const w = +(bRightBounds[idx + 1] - x - 1.0).toFixed(2);
     units.push({
-      id, zone: 'Block B East', x, y: 148.5, w, h: 98.5,
+      id, zone: 'Block B South', x, y: 148.5, w, h: 98.5,
       status: bRightStatuses[idx],
       tenant: bRightStatuses[idx] === 'AVAILABLE' ? '' : `Tenant Unit ${id}`,
       notes: 'Ruko Promenade', fontSize: 11.5
@@ -231,7 +231,7 @@ function buildKupangUnits() {
   const wUpStartY = 33.0, wUpStep = (272.0 - 33.0) / wUpIds.length;
   wUpIds.forEach((id, idx) => {
     units.push({
-      id, zone: 'West Strip North',
+      id, zone: 'North-East Strip East',
       x: 61.5, y: +(wUpStartY + idx * wUpStep).toFixed(2),
       w: 67.0, h: +(wUpStep - 1.0).toFixed(2),
       status: wUpStatuses[idx],
@@ -250,7 +250,7 @@ function buildKupangUnits() {
   ];
   wLoSpecs.forEach((item) => {
     units.push({
-      id: item.id, zone: 'West Strip South',
+      id: item.id, zone: 'North-East Strip North',
       x: 61.5, y: item.y, w: 67.0, h: item.h,
       status: item.status,
       tenant: item.status === 'AVAILABLE' ? '' : `Tenant Unit ${item.id}`,
@@ -263,7 +263,7 @@ function buildKupangUnits() {
   const imTopStartX = 278.0, imTopStep = (381.0 - 278.0) / imTopIds.length;
   imTopIds.forEach((id, idx) => {
     units.push({
-      id, zone: 'Inner Mall North-West',
+      id, zone: 'Inner Mall South-East',
       x: +(imTopStartX + idx * imTopStep).toFixed(2), y: 68.0,
       w: +(imTopStep - 1.0).toFixed(2), h: 64.0,
       status: 'SEWA EXISTING', tenant: `Tenant Unit ${id}`, notes: 'Mall Frontage', fontSize: 10.0
@@ -276,7 +276,7 @@ function buildKupangUnits() {
   const imUpStartY = 132.0, imUpStep = (272.0 - 132.0) / imUpIds.length;
   imUpIds.forEach((id, idx) => {
     units.push({
-      id, zone: 'Inner Mall West Upper',
+      id, zone: 'Inner Mall North-East East',
       x: 279.0, y: +(imUpStartY + idx * imUpStep).toFixed(2),
       w: 63.0, h: +(imUpStep - 1.0).toFixed(2),
       status: imUpStatuses[idx],
@@ -291,7 +291,7 @@ function buildKupangUnits() {
   const imLoStartY = 339.0, imLoStep = (446.0 - 339.0) / imLoIds.length;
   imLoIds.forEach((id, idx) => {
     units.push({
-      id, zone: 'Inner Mall West Lower',
+      id, zone: 'Inner Mall North-East North',
       x: 279.0, y: +(imLoStartY + idx * imLoStep).toFixed(2),
       w: 63.0, h: +(imLoStep - 1.0).toFixed(2),
       status: imLoStatuses[idx],
@@ -306,7 +306,7 @@ function buildKupangUnits() {
   const nLeftStartX = 431.0, nLeftStep = (513.0 - 431.0) / nLeftIds.length;
   nLeftIds.forEach((id, idx) => {
     units.push({
-      id, zone: 'North Mall Strip West',
+      id, zone: 'South-East Mall Strip East',
       x: +(nLeftStartX + idx * nLeftStep).toFixed(2), y: 68.0,
       w: +(nLeftStep - 1.0).toFixed(2), h: 64.0,
       status: nLeftStatuses[idx],
@@ -324,7 +324,7 @@ function buildKupangUnits() {
   const nRightStartX = 546.0, nRightStep = (790.0 - 546.0) / nRightIds.length;
   nRightIds.forEach((id, idx) => {
     units.push({
-      id, zone: 'North Mall Strip East',
+      id, zone: 'South-East Mall Strip South',
       x: +(nRightStartX + idx * nRightStep).toFixed(2), y: 68.0,
       w: +(nRightStep - 1.0).toFixed(2), h: 64.0,
       status: nRightStatuses[idx],
@@ -334,16 +334,16 @@ function buildKupangUnits() {
   });
 
   // North-East Corner (85 top, 83 bottom) -> x=791..854, y=58..132
-  units.push({ id: '85', zone: 'North-East Corner', x: 791.0, y: 58.0, w: 63.0, h: 36.5, status: 'TERJUAL', tenant: 'Tenant Unit 85', notes: 'Corner Unit', fontSize: 11.0 });
-  units.push({ id: '83', zone: 'North-East Corner', x: 791.0, y: 95.5, w: 63.0, h: 36.5, status: 'TERJUAL', tenant: 'Tenant Unit 83', notes: 'Corner Unit', fontSize: 11.0 });
+  units.push({ id: '85', zone: 'South Corner', x: 791.0, y: 58.0, w: 63.0, h: 36.5, status: 'TERJUAL', tenant: 'Tenant Unit 85', notes: 'Corner Unit', fontSize: 11.0 });
+  units.push({ id: '83', zone: 'South Corner', x: 791.0, y: 95.5, w: 63.0, h: 36.5, status: 'TERJUAL', tenant: 'Tenant Unit 83', notes: 'Corner Unit', fontSize: 11.0 });
 
   // 8. South Strip West (29..15) -> x=157..530, y=515..581
-  units.push({ id: '29', zone: 'South Strip West', x: 157.0, y: 515.0, w: 52.0, h: 66.0, status: 'AVAILABLE', tenant: '', notes: 'South Corner Wide', fontSize: 11.0 });
+  units.push({ id: '29', zone: 'North-West Strip North', x: 157.0, y: 515.0, w: 52.0, h: 66.0, status: 'AVAILABLE', tenant: '', notes: 'South Corner Wide', fontSize: 11.0 });
   const sWestIds = ['28', '27', '26', '25', '23', '21', '20', '19', '18', '17', '16', '15'];
   const sWestStartX = 210.0, sWestStep = (530.0 - 210.0) / sWestIds.length;
   sWestIds.forEach((id, idx) => {
     units.push({
-      id, zone: 'South Strip West',
+      id, zone: 'North-West Strip North',
       x: +(sWestStartX + idx * sWestStep).toFixed(2), y: 515.0,
       w: +(sWestStep - 1.0).toFixed(2), h: 66.0,
       status: 'AVAILABLE', tenant: '', notes: 'South Promenade', fontSize: 10.0
@@ -355,7 +355,7 @@ function buildKupangUnits() {
   const sEastStartX = 553.0, sEastStep = (795.0 - 553.0) / sEastIds.length;
   sEastIds.forEach((id, idx) => {
     units.push({
-      id, zone: 'South Strip East',
+      id, zone: 'North-West Strip West',
       x: +(sEastStartX + idx * sEastStep).toFixed(2), y: 515.0,
       w: +(sEastStep - 1.0).toFixed(2), h: 66.0,
       status: 'AVAILABLE', tenant: '', notes: 'South Promenade', fontSize: 10.0
@@ -363,8 +363,8 @@ function buildKupangUnits() {
   });
 
   // South-East Corner (2 top, 1 bottom) -> x=795..866, y=515..588
-  units.push({ id: '2', zone: 'South-East Corner', x: 795.5, y: 515.0, w: 70.5, h: 36.5, status: 'TERSEWA BARU', tenant: 'Tenant Unit 2', notes: 'Corner Unit', fontSize: 11.0 });
-  units.push({ id: '1', zone: 'South-East Corner', x: 795.5, y: 552.5, w: 70.5, h: 35.5, status: 'TERJUAL', tenant: 'Tenant Unit 1', notes: 'Corner Unit', fontSize: 11.0 });
+  units.push({ id: '2', zone: 'West Corner', x: 795.5, y: 515.0, w: 70.5, h: 36.5, status: 'TERSEWA BARU', tenant: 'Tenant Unit 2', notes: 'Corner Unit', fontSize: 11.0 });
+  units.push({ id: '1', zone: 'West Corner', x: 795.5, y: 552.5, w: 70.5, h: 35.5, status: 'TERJUAL', tenant: 'Tenant Unit 1', notes: 'Corner Unit', fontSize: 11.0 });
 
   return units;
 }
@@ -382,7 +382,7 @@ const PROJECTS = {
     topImage: { href: 'assets/masterplan-top.png', x: 50.94, y: 37.67, width: 461.15, height: 425.60 },
     sheetUrl: 'https://docs.google.com/spreadsheets/d/1ymO4XiN7V3t4Lsf9yyCYEJI189rYRC3w4ovyDt3xahE/edit',
     sheetName: 'Trans_Park_Lampung_Masterplan_Stock',
-    storageKey: 'transpark_lampung_units_v5',
+    storageKey: 'transpark_lampung_units_v6',
     logKey: 'transpark_lampung_logs_v5',
     syncKey: 'transpark_lampung_sync_v2',
     defaultUnitId: '11A',
@@ -402,7 +402,7 @@ const PROJECTS = {
     topImage: { href: 'assets/jember-top.png', x: 0, y: 0, width: 1335.51, height: 260.61 },
     sheetUrl: 'https://docs.google.com/spreadsheets/d/1ymO4XiN7V3t4Lsf9yyCYEJI189rYRC3w4ovyDt3xahE/edit#gid=922847149',
     sheetName: 'Trans_Park_Jember_Masterplan_Stock',
-    storageKey: 'transpark_jember_units_v1',
+    storageKey: 'transpark_jember_units_v2',
     logKey: 'transpark_jember_logs_v1',
     syncKey: 'transpark_jember_sync_v1',
     defaultUnitId: 'B16',
@@ -422,7 +422,7 @@ const PROJECTS = {
     topImage: null,
     sheetUrl: 'https://docs.google.com/spreadsheets/d/1ymO4XiN7V3t4Lsf9yyCYEJI189rYRC3w4ovyDt3xahE/edit#gid=1064518902',
     sheetName: 'Trans_Park_Kupang_Masterplan_Stock',
-    storageKey: 'transpark_kupang_units_v3',
+    storageKey: 'transpark_kupang_units_v4',
     logKey: 'transpark_kupang_logs_v3',
     syncKey: 'transpark_kupang_sync_v1',
     defaultUnitId: '70',

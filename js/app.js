@@ -1256,6 +1256,10 @@ async function syncFromAppsScript(silent = false) {
       const u = units.find(item => String(item.id).trim().toUpperCase() === rowId);
       if (u) {
         u.status = rowStatus;
+        if (row.Zone !== undefined || row.zone !== undefined) {
+          const z = String(row.Zone ?? row.zone ?? '').trim();
+          if (z) u.zone = z;
+        }
         if (row.Tenant !== undefined || row.tenant !== undefined) {
           u.tenant = String(row.Tenant ?? row.tenant ?? '').trim();
         }
