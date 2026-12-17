@@ -426,6 +426,7 @@ const PROJECTS = {
     logKey: 'transpark_kupang_logs_v3',
     syncKey: 'transpark_kupang_sync_v1',
     defaultUnitId: '70',
+    compassDeg: 235,
     statuses: ['TERSEWA BARU', 'TERJUAL', 'AVAILABLE', 'SEWA EXISTING', 'BOOKED'],
     buildUnits: buildKupangUnits
   }
