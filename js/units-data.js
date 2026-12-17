@@ -406,6 +406,7 @@ const PROJECTS = {
     logKey: 'transpark_jember_logs_v1',
     syncKey: 'transpark_jember_sync_v1',
     defaultUnitId: 'B16',
+    compassDeg: 270,
     statuses: ['TERSEWA BARU', 'TERJUAL', 'AVAILABLE', 'SEWA EXISTING', 'BOOKED'],
     buildUnits: buildJemberUnits
   },
